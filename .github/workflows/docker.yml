@@ -87,27 +87,6 @@ jobs:
         run: |
           tar -xzf simplesamlphp-version-full.tar.gz simplesamlphp-${{ env.VERSION }}/composer.json --strip-components=1
         working-directory: ${{ github.workspace }}
-      - name: Determine minimum supported PHP version
-        id: php_version
-        run: |
-          # Extract the PHP version constraint from composer.json
-          PHP_CONSTRAINT=$(jq -r '.require.php' composer.json)
-          # Try to extract the minimum version from a constraint like ">=8.2.0" or "^8.2"
-          # Remove common operators and get the first version-like string
-          MIN_VERSION=$(echo "$PHP_CONSTRAINT" | grep -Eo '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n1)
-          # Reduce to major.minor (e.g., 8.2 from 8.2.23 or 8.2)
-          PHP_VERSION=$(echo "$MIN_VERSION" | awk -F. '{print $1 "." $2}')
-          # Always use at least 8.4
-          MINIMUM=8.4
-          version_ge() { awk -v v1="$1" -v v2="$2" 'BEGIN { split(v1,a,"."); split(v2,b,"."); exit (a[1]>b[1] || (a[1]==b[1] && a[2]>=b[2])) ? 0 : 1 }'; }
-          if ! version_ge "$PHP_VERSION" "$MINIMUM"; then
-            PHP_VERSION="$MINIMUM"
-          fi
-          echo "PHP_VERSION=$PHP_VERSION" >> $GITHUB_ENV
-          echo "php_version=$PHP_VERSION" >> $GITHUB_OUTPUT
-        working-directory: ${{ github.workspace }}
-        env:
-          COMPOSER_HOME: $HOME/.composer
 
       # Login against a Docker registry except on PR
       # https://github.com/docker/login-action
@@ -151,8 +130,6 @@ jobs:
           labels: ${{ steps.meta-php.outputs.labels }}
           outputs: type=image,push=${{ github.event_name != 'pull_request' }}
           file: ./Dockerfile
-          build-args: |
-            PHP_VERSION=${{ steps.php_version.outputs.php_version }}
       - name: Build and push PHP image (modified for ADFS MFA extension)
         id: build-and-push-php-adfsmfa
         uses: docker/build-push-action@v6
@@ -165,8 +142,6 @@ jobs:
           labels: ${{ steps.meta-php-adfsmfa.outputs.labels }}
           outputs: type=image,push=${{ github.event_name != 'pull_request' }}
           file: ./Dockerfile
-          build-args: |
-            PHP_VERSION=${{ steps.php_version.outputs.php_version }}
       - name: Build and push nginx image
         id: build-and-push-nginx
         uses: docker/build-push-action@v6
@@ -179,8 +154,6 @@ jobs:
           labels: ${{ steps.meta-nginx.outputs.labels }}
           outputs: type=image,push=${{ github.event_name != 'pull_request' }}
           file: ./Dockerfile
-          build-args: |
-            PHP_VERSION=${{ steps.php_version.outputs.php_version }}
 
       # Sign the resulting Docker image digest except on PRs.
       # This will only write to the public Rekor transparency log when the Docker

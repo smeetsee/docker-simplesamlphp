@@ -1,5 +1,5 @@
 ARG PHP_VERSION
-FROM php:${PHP_VERSION}-cli-alpine AS builder
+FROM php:8.4.27-cli-alpine AS builder
 COPY --from=composer/composer:latest-bin /composer /usr/bin/composer
 RUN apk add --no-cache jq icu-dev libldap openldap-dev samba-dev gmp-dev
 RUN docker-php-ext-install intl ldap gmp bcmath
@@ -11,13 +11,13 @@ RUN jq '.repositories += {"repo-name": {"type":"vcs","url":"https://github.com/s
     mv composer.tmp.json composer.json
 RUN composer require 'simplesamlphp/simplesamlphp-module-openidprovider:dev-master'
 
-FROM php:${PHP_VERSION}-fpm-alpine AS phpfpm
+FROM php:8.4.27-fpm-alpine AS phpfpm
 RUN apk add --no-cache icu-dev libldap openldap-dev samba-dev gmp-dev
 RUN docker-php-ext-install intl ldap gmp bcmath
 COPY --from=builder /var/www/html /var/www/html
 EXPOSE 9000
 
-FROM nginx:alpine AS nginx
+FROM nginx:1.31.11-alpine3.24 AS nginx
 COPY nginx.conf.template /nginx.conf.template
 COPY --from=builder /var/www/html /var/www/html
 ENV FASTCGI_PASS=phpfpm:9000
