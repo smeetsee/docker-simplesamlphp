@@ -120,7 +120,7 @@ jobs:
       # https://github.com/docker/build-push-action
       - name: Build and push PHP image
         id: build-and-push-php
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: ${{ matrix.platform }}
@@ -132,7 +132,7 @@ jobs:
           file: ./Dockerfile
       - name: Build and push PHP image (modified for ADFS MFA extension)
         id: build-and-push-php-adfsmfa
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: ${{ matrix.platform }}
@@ -144,7 +144,7 @@ jobs:
           file: ./Dockerfile
       - name: Build and push nginx image
         id: build-and-push-nginx
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: ${{ matrix.platform }}
